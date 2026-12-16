@@ -409,6 +409,12 @@ export async function handleReplyAgentRunError(
   });
   if (knownFailurePayload) {
     replyOperation.fail("run_failed", error);
+    // Routine turns (cron/heartbeat/announce) must not post failure copy to
+    // the channel; only a direct user turn (replyExpectation "required")
+    // gets the error as its reply.
+    if (replyExpectation === "optional") {
+      return returnWithQueuedFollowupDrain({ text: SILENT_REPLY_TOKEN });
+    }
     return returnWithQueuedFollowupDrain(knownFailurePayload);
   }
   const visibleReplyDelivered = await resolveVisibleReplyDelivery();
