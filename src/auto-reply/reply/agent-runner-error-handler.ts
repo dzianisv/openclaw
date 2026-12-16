@@ -102,6 +102,13 @@ export async function handleAgentExecutionError(params: {
     turn.replyOperation?.fail("run_failed", err);
     await params.modelPatch.fail(err);
     const replyExpectation = resolveReplyExpectation(turn.followupRun.run);
+    // Routine turns (heartbeat, cron/announce with optional reply) must not
+    // post failure copy to the channel/DM; only a direct user turn gets the
+    // error as its reply. Heartbeat turns in a DM session resolve as
+    // replyExpectation "required", so isHeartbeat is checked explicitly.
+    if (turn.isHeartbeat || replyExpectation === "optional") {
+      payload.text = SILENT_REPLY_TOKEN;
+    }
     payload.text = resolveAgentRunFailureText({
       text: payload.text,
       replyExpectation,
