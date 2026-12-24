@@ -13,6 +13,7 @@ import {
   isSilentReplyText,
   SILENT_REPLY_TOKEN,
   startsWithSilentToken,
+  startsWithSilentTokenText,
   stripLeadingSilentToken,
 } from "../tokens.js";
 import type { BlockReplyContext, GetReplyOptions, ReplyPayload } from "../types.js";
@@ -60,7 +61,17 @@ export function createAgentTurnPresentation(params: {
       text = stripped.text;
     }
     if (
+      text &&
+      startsWithSilentTokenText(text, SILENT_REPLY_TOKEN) &&
+      !isSilentReplyText(text, SILENT_REPLY_TOKEN)
+    ) {
+      logVerbose(
+        `[no-reply-gate] suppressed reply starting with NO_REPLY token: ${text.slice(0, 80)}`,
+      );
+    }
+    if (
       isSilentReplyText(text, SILENT_REPLY_TOKEN) ||
+      startsWithSilentTokenText(text, SILENT_REPLY_TOKEN) ||
       isSilentReplyPrefixText(text, SILENT_REPLY_TOKEN) ||
       isSilentReplyPrefixText(text, HEARTBEAT_TOKEN)
     ) {

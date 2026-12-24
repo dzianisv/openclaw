@@ -189,6 +189,34 @@ function isReasoningPrefixedSilentReplyText(text: string | undefined, token: str
   );
 }
 
+/**
+ * Den rule (2026-12-23): a reply whose trimmed text STARTS WITH the silent
+ * token is a silent reply in full. Models sometimes append a status after
+ * the token ("NO_REPLY - <status>"); that text must be suppressed whole,
+ * never delivered and never stripped-and-delivered. The character after
+ * the token must not be a letter/digit/underscore, so ordinary words
+ * ("NO_REPLIES", "NO_REPLYING") are not caught.
+ */
+export function startsWithSilentTokenText(
+  text: string | undefined,
+  token: string,
+): boolean {
+  if (!text || !token) {
+    return false;
+  }
+  const trimmed = text.trimStart();
+  if (trimmed.length < token.length) {
+    return false;
+  }
+  if (trimmed.slice(0, token.length).toUpperCase() !== token.toUpperCase()) {
+    return false;
+  }
+  if (trimmed.length === token.length) {
+    return true;
+  }
+  return !/[\p{L}\p{N}_]/u.test(trimmed[token.length]);
+}
+
 /** Returns true for token-only, truncated, JSON-envelope, or reasoning-prefixed silent payloads. */
 export function isSilentReplyPayloadText(
   text: string | undefined,
@@ -197,6 +225,7 @@ export function isSilentReplyPayloadText(
   const trimmed = text?.trim();
   return (
     isSilentReplyText(text, token) ||
+    startsWithSilentTokenText(trimmed, token) ||
     // Final fragments need the underscore; a complete answer of "NO" is legitimate text.
     (token === SILENT_REPLY_TOKEN &&
       trimmed?.startsWith("NO_") === true &&
